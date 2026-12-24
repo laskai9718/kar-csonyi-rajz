@@ -153,16 +153,44 @@
   <script src="js/player/render.js"></script>
   <script src="js/player/index.js"></script>
   <script>
-    window.DrawUI.bindEntryButtons({
-      onHost: () => {
-        window.DrawHost.bindEvents();
-        window.DrawHost.start();
-      },
-      onPlayer: () => {
+    (() => {
+      let playerBound = false;
+      let hostBound = false;
+
+      function ensurePlayerBound() {
+        if (playerBound) return;
+        playerBound = true;
         window.DrawPlayer.bindEvents();
-        window.DrawUI.showScreen('screen-phone-join');
       }
-    });
+
+      function ensureHostBound() {
+        if (hostBound) return;
+        hostBound = true;
+        window.DrawHost.bindEvents();
+      }
+
+      window.DrawUI.bindEntryButtons({
+        onHost: () => {
+          ensureHostBound();
+          window.DrawHost.start();
+        },
+        onPlayer: () => {
+          ensurePlayerBound();
+          window.DrawUI.showScreen('screen-phone-join');
+        }
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const roomFromUrl = window.DrawUI.cleanRoomCode(params.get('room'));
+
+      if (roomFromUrl.length === 4) {
+        ensurePlayerBound();
+        const roomInput = document.getElementById('input-room');
+        if (roomInput) roomInput.value = roomFromUrl;
+        window.DrawUI.showScreen('screen-phone-join');
+        document.getElementById('input-name')?.focus();
+      }
+    })();
   </script>
 </body>
 </html>

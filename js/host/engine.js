@@ -18,9 +18,8 @@ window.DrawHostEngine = (() => {
     roomCode: '',
     players: {},
     selectedRounds: DEFAULT_ROUNDS,
-    roundQueue: [],
+    rounds: [],
     currentIndex: -1,
-    currentRatings: {},
     lastResult: null,
     usedPrompts: [],
     drawTimer: null,
@@ -61,8 +60,8 @@ window.DrawHostEngine = (() => {
   }
 
   function getDrawProgressCounts() {
-    const total = getActivePlayerIds().length;
-    const done = getActivePlayerIds().filter(id => Boolean(state.players[id]?.drawing)).length;
+    const total = state.rounds.length;
+    const done = state.rounds.filter(round => Boolean(round.drawing)).length;
     return { done, total };
   }
 
@@ -73,13 +72,19 @@ window.DrawHostEngine = (() => {
     render.renderRoundSelector(state.selectedRounds);
   }
 
-  function buildRoundQueue(playerIds, roundCount) {
+  function buildRounds(playerIds, roundCount) {
     if (!playerIds.length) return [];
-    const queue = [];
+    const rounds = [];
     for (let i = 0; i < roundCount; i++) {
-      queue.push(playerIds[i % playerIds.length]);
+      rounds.push({
+        roundNumber: i + 1,
+        artistId: playerIds[i % playerIds.length],
+        prompt: pickPrompt(),
+        drawing: null,
+        ratings: {}
+      });
     }
-    return queue;
+    return rounds;
   }
 
   function getNeededRatersCount(artistId) {
@@ -97,9 +102,7 @@ window.DrawHostEngine = (() => {
         id: conn.peer,
         conn,
         name,
-        score: 0,
-        prompt: '',
-        drawing: null
+        score: 0
       };
       render.renderPlayers(state.players);
       sendTo(state.players[conn.peer], {
@@ -114,7 +117,13 @@ window.DrawHostEngine = (() => {
 
     if (data.type === 'DRAWING' && state.phase === 'drawing') {
       if (!isValidDrawing(data.image)) return;
-      player.drawing = data.image;
+
+      const targetRound = state.rounds.find(
+        round => round.artistId === conn.peer && !round.drawing
+      );
+      if (!targetRound) return;
+
+      targetRound.drawing = data.image;
       const { done, total } = getDrawProgressCounts();
       render.renderDrawProgress(done, total);
 
@@ -126,16 +135,19 @@ window.DrawHostEngine = (() => {
     }
 
     if (data.type === 'RATE' && state.phase === 'rate') {
-      const artistId = state.roundQueue[state.currentIndex];
+      const round = state.rounds[state.currentIndex];
+      if (!round) return;
+
+      const artistId = round.artistId;
       const hasOtherPlayers = getActivePlayerIds().some(id => id !== artistId);
       if (hasOtherPlayers && conn.peer === artistId) return;
 
       const rating = normalizeRating(data.rating);
       if (rating === null) return;
 
-      state.currentRatings[conn.peer] = rating;
+      round.ratings[conn.peer] = rating;
       const needed = getNeededRatersCount(artistId);
-      const count = Object.keys(state.currentRatings).length;
+      const count = Object.keys(round.ratings).length;
       render.renderRateProgress(count, needed);
 
       if (count >= needed) {
@@ -149,19 +161,27 @@ window.DrawHostEngine = (() => {
     const playerIds = getActivePlayerIds();
     if (!playerIds.length) return;
 
-    state.roundQueue = buildRoundQueue(playerIds, state.selectedRounds);
-    state.currentIndex = -1;
-    state.currentRatings = {};
-    state.lastResult = null;
     state.usedPrompts = [];
+    state.rounds = buildRounds(playerIds, state.selectedRounds);
+    state.currentIndex = -1;
+    state.lastResult = null;
     state.phase = 'drawing';
 
     playerIds.forEach(id => {
       const player = state.players[id];
-      player.drawing = null;
       player.score = 0;
-      player.prompt = pickPrompt();
-      sendTo(player, { type: 'DRAW', prompt: player.prompt });
+    });
+
+    state.rounds.forEach(round => {
+      const artist = state.players[round.artistId];
+      if (artist) {
+        sendTo(artist, {
+          type: 'DRAW',
+          prompt: round.prompt,
+          roundNumber: round.roundNumber,
+          totalRounds: state.rounds.length
+        });
+      }
     });
 
     showScreen('screen-host-draw');
@@ -177,9 +197,12 @@ window.DrawHostEngine = (() => {
 
       if (timeLeft <= 0) {
         clearDrawTimer();
-        getActivePlayerIds().forEach(id => {
+        const pendingArtists = new Set(
+          state.rounds.filter(round => !round.drawing).map(round => round.artistId)
+        );
+        pendingArtists.forEach(id => {
           const player = state.players[id];
-          if (player && !player.drawing) {
+          if (player) {
             sendTo(player, { type: 'FORCE_SUBMIT' });
           }
         });
@@ -192,63 +215,64 @@ window.DrawHostEngine = (() => {
     clearDrawTimer();
     state.currentIndex++;
 
-    if (state.currentIndex >= state.roundQueue.length) {
+    if (state.currentIndex >= state.rounds.length) {
       endGame();
       return;
     }
 
-    const artistId = state.roundQueue[state.currentIndex];
-    const artist = state.players[artistId];
-    if (!artist || !artist.drawing) {
+    const round = state.rounds[state.currentIndex];
+    const artist = state.players[round.artistId];
+    if (!round || !artist) {
       startNextRatingRound();
       return;
     }
 
     state.phase = 'rate';
-    state.currentRatings = {};
-
-    const needed = getNeededRatersCount(artistId);
-    const hasOtherPlayers = getActivePlayerIds().some(id => id !== artistId);
+    const needed = getNeededRatersCount(round.artistId);
+    const hasOtherPlayers = getActivePlayerIds().some(id => id !== round.artistId);
+    const drawingSrc = round.drawing || '';
 
     render.renderRateStage(
-      state.currentIndex + 1,
-      state.roundQueue.length,
+      round.roundNumber,
+      state.rounds.length,
       artist.name,
-      artist.prompt,
-      artist.drawing,
-      0,
+      round.prompt,
+      drawingSrc,
+      Object.keys(round.ratings).length,
       needed
     );
     showScreen('screen-host-rate');
 
     Object.entries(state.players).forEach(([id, player]) => {
-      if (hasOtherPlayers && id === artistId) {
+      if (hasOtherPlayers && id === round.artistId) {
         sendTo(player, { type: 'WAIT', msg: 'A te rajzod van a TV-n! A többiek most értékelnek.' });
       } else {
         sendTo(player, {
           type: 'RATE',
           artistName: artist.name,
-          prompt: artist.prompt
+          prompt: round.prompt
         });
       }
     });
   }
 
   function revealResults() {
-    const artistId = state.roundQueue[state.currentIndex];
-    const artist = state.players[artistId];
+    const round = state.rounds[state.currentIndex];
+    if (!round) return;
+
+    const artist = state.players[round.artistId];
     if (!artist) return;
 
     state.phase = 'reveal';
     const result = scoreRatingRound({
       players: state.players,
-      artistId,
-      ratings: state.currentRatings
+      artistId: round.artistId,
+      ratings: round.ratings
     });
     state.lastResult = result;
 
     const sorted = getSortedStandings(state.players);
-    render.renderReveal(artist.name, artist.prompt, artist.drawing, result, sorted);
+    render.renderReveal(artist.name, round.prompt, round.drawing || '', result, sorted);
     showScreen('screen-host-reveal');
 
     Object.values(state.players).forEach(player => {
@@ -273,9 +297,8 @@ window.DrawHostEngine = (() => {
     state.roomCode = generateRoomCode();
     state.players = {};
     state.selectedRounds = DEFAULT_ROUNDS;
-    state.roundQueue = [];
+    state.rounds = [];
     state.currentIndex = -1;
-    state.currentRatings = {};
     state.lastResult = null;
     state.usedPrompts = [];
 
