@@ -1,40 +1,54 @@
 window.DrawUI = (() => {
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach(el => {
-      el.classList.toggle('active', el.id === id);
+      el.classList.remove('active');
     });
+    const target = document.getElementById(id);
+    if (target) target.classList.add('active');
   }
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    }[m]));
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function cleanRoomCode(code) {
-    return String(code || '').trim().toUpperCase().slice(0, 4);
+  function cleanRoomCode(value) {
+    return String(value ?? '')
+      .toUpperCase()
+      .replace(/[^A-Z]/g, '')
+      .slice(0, 4);
   }
 
-  function cleanPlayerName(name) {
-    return String(name || '').trim().slice(0, 15);
-  }
-
-  function getJoinUrl(roomCode) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('room', cleanRoomCode(roomCode));
-    return url.toString();
+  function cleanPlayerName(value) {
+    return String(value ?? '')
+      .trim()
+      .slice(0, 16);
   }
 
   function renderQr(container, roomCode, size = 160) {
     if (!container) return;
     container.innerHTML = '';
-    if (typeof QRCode === 'function') {
-      new QRCode(container, { text: getJoinUrl(roomCode), width: size, height: size });
-    }
+    if (typeof window.QRCode !== 'function') return;
+
+    const joinUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomCode)}`;
+    new window.QRCode(container, {
+      text: joinUrl,
+      width: size,
+      height: size
+    });
+  }
+
+  function bindEntryButtons({ onHost, onPlayer } = {}) {
+    document.getElementById('btn-host')?.addEventListener('click', () => {
+      onHost?.();
+    });
+    document.getElementById('btn-player')?.addEventListener('click', () => {
+      onPlayer?.();
+    });
   }
 
   return {
@@ -42,7 +56,7 @@ window.DrawUI = (() => {
     escapeHtml,
     cleanRoomCode,
     cleanPlayerName,
-    getJoinUrl,
-    renderQr
+    renderQr,
+    bindEntryButtons
   };
 })();
