@@ -21,6 +21,7 @@ window.DrawHostEngine = (() => {
     selectedRounds: DEFAULT_ROUNDS,
     totalBatches: DEFAULT_ROUNDS,
     currentBatch: 0,
+    batchPrompt: '',
     batchItems: [],
     currentItemIndex: -1,
     usedPrompts: [],
@@ -101,11 +102,13 @@ window.DrawHostEngine = (() => {
     const playerIds = getActivePlayerIds();
     if (!playerIds.length) return;
 
+    const sharedPrompt = pickPrompt();
     state.currentBatch = batchIndex;
+    state.batchPrompt = sharedPrompt;
     state.phase = 'drawing';
     state.batchItems = playerIds.map(id => ({
       artistId: id,
-      prompt: pickPrompt(),
+      prompt: sharedPrompt,
       drawing: null,
       submitted: false,
       ratings: {}
@@ -117,7 +120,7 @@ window.DrawHostEngine = (() => {
       if (player) {
         sendTo(player, {
           type: 'DRAW',
-          prompt: item.prompt,
+          prompt: sharedPrompt,
           roundNumber: state.currentBatch + 1,
           totalRounds: state.totalBatches
         });
@@ -252,7 +255,7 @@ window.DrawHostEngine = (() => {
         if (myItem) {
           sendTo(state.players[clientId], {
             type: 'DRAW',
-            prompt: myItem.prompt,
+            prompt: state.batchPrompt || myItem.prompt,
             roundNumber: state.currentBatch + 1,
             totalRounds: state.totalBatches
           });
@@ -355,6 +358,7 @@ window.DrawHostEngine = (() => {
     state.roomCode = generateRoomCode();
     state.players = {};
     state.peerToClient = {};
+    state.batchPrompt = '';
     state.selectedRounds = DEFAULT_ROUNDS;
     state.totalBatches = DEFAULT_ROUNDS;
     state.currentBatch = 0;

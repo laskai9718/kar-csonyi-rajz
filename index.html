@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Karácsonyi Rajz – Értékelős Party Játék</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
+  <canvas id="snow" aria-hidden="true"></canvas>
 
   <!-- KEZDŐ -->
   <div id="screen-start" class="screen active card">
@@ -57,7 +58,7 @@
     <div class="drawing-box"><img id="tv-drawing-reveal" alt="Értékelt rajz" /></div>
     <div id="reveal-list" class="reveal-list"></div>
     <h3>Állás</h3>
-    <div id="scoreboard" class="players-grid"></div>
+    <div id="scoreboard" class="leaderboard-list"></div>
     <button id="btn-next-drawing">Következő rajz ➡️</button>
   </div>
 
@@ -65,7 +66,7 @@
   <div id="screen-host-end" class="screen tv-wide card">
     <h1>🏆 Végeredmény!</h1>
     <h2 id="winner-name" style="color:#ffda6b;"></h2>
-    <div id="final-scoreboard"></div>
+    <div id="final-scoreboard" class="leaderboard-list"></div>
     <button id="btn-restart-game">Új meccs</button>
   </div>
 
@@ -138,6 +139,7 @@
 
   <script src="prompts.js"></script>
   <script src="js/shared/ui.js"></script>
+  <script src="js/shared/snow.js"></script>
   <script src="js/host/constants.js"></script>
   <script src="js/host/network.js"></script>
   <script src="js/host/scoring.js"></script>

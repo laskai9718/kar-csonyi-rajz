@@ -5,6 +5,8 @@ window.DrawHostRender = (() => {
   const DEFAULT_AVATAR =
     "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23166534'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%23ffda6b'/%3E%3Cpath d='M12 56c3-11 13-17 20-17s17 6 20 17' fill='%23ffda6b'/%3E%3C/svg%3E";
 
+  const MEDALS = ['🥇', '🥈', '🥉'];
+
   function isSafeAvatarSrc(src) {
     if (typeof src !== 'string' || !src) return false;
     return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(src);
@@ -14,6 +16,23 @@ window.DrawHostRender = (() => {
     const src = isSafeAvatarSrc(player?.avatar) ? player.avatar : DEFAULT_AVATAR;
     const alt = escapeHtml(player?.name || 'Játékos');
     return `<img class="player-avatar-img" src="${src}" alt="${alt}" />`;
+  }
+
+  function renderLeaderboardRows(sortedStandings) {
+    return sortedStandings
+      .map(
+        (p, idx) => `
+          <div class="lb-row ${idx < 3 ? `rank-${idx + 1}` : ''}">
+            <div class="lb-left">
+              <span class="lb-medal">${MEDALS[idx] || `${idx + 1}.`}</span>
+              ${renderAvatarImg(p)}
+              <span>${escapeHtml(p.name)}</span>
+            </div>
+            <span class="lb-score">${p.score} pont</span>
+          </div>
+        `
+      )
+      .join('');
   }
 
   function renderLobby(roomCode, players, selectedRounds = 5) {
@@ -126,16 +145,8 @@ window.DrawHostRender = (() => {
 
     const sbEl = document.getElementById('scoreboard');
     if (sbEl) {
-      sbEl.innerHTML = sortedStandings
-        .map(
-          p => `
-            <div class="player-pill">
-              ${renderAvatarImg(p)}
-              <span>${escapeHtml(p.name)}: <strong>${p.score} pont</strong></span>
-            </div>
-          `
-        )
-        .join('');
+      sbEl.className = 'leaderboard-list';
+      sbEl.innerHTML = renderLeaderboardRows(sortedStandings);
     }
   }
 
@@ -150,17 +161,8 @@ window.DrawHostRender = (() => {
 
     const finalEl = document.getElementById('final-scoreboard');
     if (finalEl) {
-      finalEl.innerHTML = sortedStandings
-        .map(
-          (p, idx) => `
-            <div class="player-pill" style="margin:8px auto;">
-              <span>${idx + 1}.</span>
-              ${renderAvatarImg(p)}
-              <span>${escapeHtml(p.name)} – ${p.score} pont</span>
-            </div>
-          `
-        )
-        .join('');
+      finalEl.className = 'leaderboard-list';
+      finalEl.innerHTML = renderLeaderboardRows(sortedStandings);
     }
   }
 

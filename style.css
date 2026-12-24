@@ -25,6 +25,13 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+#snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
 body {
   font-family: 'Nunito', 'Work Sans', system-ui, -apple-system, sans-serif;
   background:
@@ -268,6 +275,61 @@ input:focus {
   to { transform: scale(1); opacity: 1; }
 }
 
+.leaderboard-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 680px;
+  margin: 14px auto 8px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.lb-row.rank-1 {
+  background: linear-gradient(90deg, rgba(255, 218, 107, 0.3), rgba(0, 0, 0, 0.24));
+  border-color: var(--gold-bright);
+  box-shadow: 0 12px 28px rgba(255, 218, 107, 0.18);
+}
+
+.lb-row.rank-2 {
+  border-color: rgba(226, 232, 240, 0.72);
+}
+
+.lb-row.rank-3 {
+  border-color: rgba(251, 191, 36, 0.65);
+}
+
+.lb-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lb-medal {
+  font-size: 1.35rem;
+  width: 32px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.lb-score {
+  color: var(--gold-bright);
+  font-family: 'Fredoka', 'Work Sans', system-ui, sans-serif;
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
 .round-selector {
   display: flex;
   justify-content: center;
@@ -320,6 +382,17 @@ canvas {
   display: block;
   margin: 12px auto;
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+
+#snow.snow-canvas {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  max-width: none;
+  height: 100vh;
+  width: 100vw;
+  margin: 0;
+  box-shadow: none;
 }
 
 .colors {
