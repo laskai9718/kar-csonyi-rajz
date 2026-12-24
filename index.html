@@ -3,234 +3,164 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Rajzold le vakon! – Karácsonyi Kiadás</title>
+  <title>Karácsonyi Rajz – Értékelős Party Játék</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    :root {
-      --bg: #0f2027;
-      --bg2: #203a43;
-      --red: #d62828;
-      --green: #2a9d8f;
-      --gold: #f4a261;
-      --card: rgba(255, 255, 255, 0.1);
-      --text: #f8f9fa;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body {
-      margin: 0; padding: 0; min-height: 100vh;
-      background: linear-gradient(135deg, var(--bg), var(--bg2));
-      color: var(--text);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center;
-    }
-    .screen { display: none; width: 100%; max-width: 900px; padding: 20px; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+    .screen { display: none; width: 100%; max-width: 960px; text-align: center; }
     .screen.active { display: block; }
-    h1 { font-size: 2.5rem; color: var(--gold); margin-bottom: 10px; }
-    h2 { font-size: 1.8rem; margin: 10px 0; }
-    button {
-      background: var(--red); color: white; border: none; padding: 14px 28px;
-      font-size: 1.1rem; font-weight: bold; border-radius: 12px; cursor: pointer;
-      margin: 8px; transition: transform 0.1s;
-    }
-    button:active { transform: scale(0.95); }
-    button.green { background: var(--green); }
-    button.gold { background: var(--gold); color: #111; }
-    button.option-btn {
-      display: block; width: 100%; max-width: 450px; margin: 10px auto;
-      background: var(--card); border: 2px solid var(--gold); color: white; font-size: 1.2rem;
-    }
-    input {
-      padding: 12px; font-size: 1.1rem; border-radius: 10px; border: none;
-      width: 100%; max-width: 300px; margin: 8px 0; text-align: center;
-    }
-    .card { background: var(--card); padding: 20px; border-radius: 16px; margin: 15px 0; }
-    #qrcode { background: white; padding: 10px; border-radius: 10px; display: inline-block; margin: 10px; }
-    .player-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
-    .player-pill { background: var(--green); padding: 8px 18px; border-radius: 20px; font-weight: bold; font-size: 1.1rem; }
-    canvas {
-      background: white; border-radius: 12px; touch-action: none;
-      border: 4px solid var(--gold); cursor: crosshair; max-width: 100%;
-    }
-    .colors { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
-    .color-btn {
-      width: 36px; height: 36px; border-radius: 50%; border: 3px solid white; cursor: pointer; padding: 0; margin: 0;
-    }
-    .tv-drawing { max-width: 480px; width: 100%; background: white; border-radius: 16px; border: 5px solid var(--gold); }
-    .timer { font-size: 2.2rem; font-weight: bold; color: var(--gold); }
-    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
-    .tv-option { background: var(--card); padding: 15px; border-radius: 12px; font-size: 1.4rem; border: 2px solid var(--gold); }
-    .reveal-card { background: var(--card); padding: 12px; border-radius: 10px; margin: 8px 0; font-size: 1.2rem; }
-    .reveal-card.correct { border: 3px solid #2ecc71; background: rgba(46, 204, 113, 0.25); }
-    .error-text { color: #ff6b6b; min-height: 1.2em; }
-    @media (max-width: 600px) {
-      h1 { font-size: 1.8rem; }
-      .options-grid { grid-template-columns: 1fr; }
-    }
+    .card { background: #1e293b; border-radius: 20px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    button { background: #ef4444; color: white; border: none; border-radius: 12px; padding: 14px 24px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin: 6px; transition: transform 0.1s, opacity 0.15s; }
+    button:active { transform: scale(0.97); }
+    button.secondary { background: #334155; }
+    button.active-round { background: #16a34a; outline: 3px solid #86efac; }
+    input { width: 100%; max-width: 360px; padding: 14px; font-size: 1.15rem; border-radius: 12px; border: 2px solid #475569; background: #0f172a; color: white; margin: 8px 0; text-align: center; }
+    .room-code { font-size: 3.2rem; font-weight: 900; letter-spacing: 10px; color: #fbbf24; margin: 12px 0; }
+    .players-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 16px 0; }
+    .player-pill { background: #334155; padding: 10px 18px; border-radius: 999px; font-weight: 700; }
+    .round-selector { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
+    .drawing-box img { max-width: 100%; max-height: 400px; border-radius: 16px; background: white; border: 4px solid #fbbf24; }
+    .reveal-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+    .reveal-card { background: #0f172a; padding: 14px; border-radius: 14px; border: 2px solid #334155; }
+    canvas { background: white; border-radius: 14px; touch-action: none; width: 100%; max-width: 420px; height: 300px; display: block; margin: 10px auto; }
+    .colors { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+    .color-btn { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #f8fafc; padding: 0; margin: 0; }
+    .color-btn.active-color { outline: 3px solid #fbbf24; transform: scale(1.1); }
+    .rate-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-width: 420px; margin: 14px auto; }
+    .rate-btn { background: #2563eb; padding: 16px 0; font-size: 1.25rem; margin: 0; }
+    .prompt-banner { font-size: 1.5rem; font-weight: 800; color: #fbbf24; margin: 10px 0; }
+    #qrcode { display: flex; justify-content: center; margin: 12px 0; }
+    .error { color: #f87171; font-weight: 700; min-height: 24px; }
   </style>
 </head>
 <body>
 
-  <!-- KEZDŐKÉPERNYŐ -->
-  <div id="screen-home" class="screen active">
-    <h1>🎄 Rajzold le vakon! 🎅</h1>
-    <p>Karácsonyi partijáték TV-re és telefonokra</p>
-    <div class="card">
-      <button id="btn-mode-host">📺 TV Képernyő (Új játék)</button>
-      <br />
-      <button id="btn-mode-player" class="green">📱 Telefon (Csatlakozás)</button>
+  <!-- KEZDŐ -->
+  <div id="screen-start" class="screen active card">
+    <h1>🎄 Karácsonyi Rajz</h1>
+    <p>Rajzolj, mutasd meg a TV-n, és értékeljétek 1–10-ig!</p>
+    <button id="btn-host">📺 TV Képernyő (Új játék)</button>
+    <button id="btn-player" class="secondary">📱 Telefon (Csatlakozás)</button>
+  </div>
+
+  <!-- HOST: LOBBI -->
+  <div id="screen-host-lobby" class="screen card">
+    <h2>Csatlakozz a telefonoddal!</h2>
+    <div id="qrcode"></div>
+    <div>Szobakód:</div>
+    <div id="room-code-display" class="room-code">----</div>
+    <div>Meccs hossza:</div>
+    <div class="round-selector">
+      <button type="button" class="round-option-btn active-round" data-rounds="5">5 rajz</button>
+      <button type="button" class="round-option-btn secondary" data-rounds="10">10 rajz</button>
     </div>
+    <div id="host-players" class="players-grid"></div>
+    <button id="btn-start-game" style="display:none;">▶️ Játék indítása</button>
   </div>
 
-  <!-- TV: LOBBY -->
-  <div id="screen-host-lobby" class="screen">
-    <h1>Csatlakozz a telefonoddal!</h1>
-    <div class="card">
-      <h2>Szobakód: <span id="room-code-display" style="color:var(--gold); letter-spacing: 4px;">...</span></h2>
-      <div id="qrcode"></div>
-      <p>Olvasd be a kódot, vagy írd be a szobakódot!</p>
-      <div class="player-list" id="host-players"></div>
-      <br />
-      <button id="btn-start-game" class="gold" style="display:none;">▶️ Játék indítása (min. 2 fő)</button>
-    </div>
+  <!-- HOST: RAJZOLÁS -->
+  <div id="screen-host-draw" class="screen card">
+    <h2>🎨 A játékosok épp rajzolnak...</h2>
+    <div style="font-size:3rem;font-weight:900;color:#fbbf24;" id="draw-timer">45</div>
+    <p>Beküldve: <strong id="draw-progress">0 / 0</strong></p>
   </div>
 
-  <!-- TV: RAJZOLÁS FÁZIS -->
-  <div id="screen-host-draw" class="screen">
-    <h1>🎨 Rajzolás folyamatban!</h1>
-    <div class="timer" id="draw-timer">45</div>
-    <p>Nézd a telefonodat és rajzold le a kapott karácsonyi feladványt!</p>
-    <div class="card">
-      <h3>Kész vannak: <span id="draw-progress">0 / 0</span></h3>
-    </div>
+  <!-- HOST: ÉRTÉKELÉS ALATT -->
+  <div id="screen-host-rate" class="screen card">
+    <div id="rate-round-counter" style="color:#94a3b8;font-weight:700;">1 / 5. rajz</div>
+    <h2>Rajzoló: <span id="rate-artist-name"></span></h2>
+    <div id="rate-prompt-text" class="prompt-banner"></div>
+    <div class="drawing-box"><img id="tv-drawing-rate" alt="Rajz" /></div>
+    <p>Értékelések beérkezve: <strong id="rate-progress">0 / 0</strong></p>
   </div>
 
-  <!-- TV: ÁL-CÍMEK BEÍRÁSA -->
-  <div id="screen-host-lie" class="screen">
-    <h1>🤔 Mi lehet ez a műalkotás?</h1>
-    <img id="tv-drawing" class="tv-drawing" src="" alt="Rajz" />
-    <p>Írjátok be a telefonotokon egy vicces <strong>ál-címet</strong>! (Aki rajzolta, pihen.)</p>
-    <div class="card">
-      <h3>Beküldött tippek: <span id="lie-progress">0 / 0</span></h3>
-    </div>
+  <!-- HOST: EREDMÉNY / ÁTLAG -->
+  <div id="screen-host-reveal" class="screen card">
+    <h2>Megfejtés: <span id="reveal-real" style="color:#4ade80;"></span></h2>
+    <p>Rajzoló: <strong id="reveal-artist"></strong> | Átlag: <strong id="reveal-average"></strong></p>
+    <div class="drawing-box"><img id="tv-drawing-reveal" alt="Értékelt rajz" /></div>
+    <div id="reveal-list" class="reveal-list"></div>
+    <h3>Állás</h3>
+    <div id="scoreboard" class="players-grid"></div>
+    <button id="btn-next-drawing">Következő rajz ➡️</button>
   </div>
 
-  <!-- TV: SZAVAZÁS -->
-  <div id="screen-host-vote" class="screen">
-    <h1>🗳️ Melyik az eredeti feladvány?</h1>
-    <img id="tv-drawing-vote" class="tv-drawing" src="" alt="Rajz" />
-    <div class="options-grid" id="tv-options"></div>
-    <p style="margin-top:15px;">Szavazzatok a telefonotokon!</p>
-    <h3>Szavazatok: <span id="vote-progress">0 / 0</span></h3>
+  <!-- HOST: VÉGE -->
+  <div id="screen-host-end" class="screen card">
+    <h1>🏆 Végeredmény!</h1>
+    <h2 id="winner-name" style="color:#fbbf24;"></h2>
+    <div id="final-scoreboard"></div>
+    <button id="btn-restart-game">Új meccs</button>
   </div>
 
-  <!-- TV: EREDMÉNY -->
-  <div id="screen-host-reveal" class="screen">
-    <h1>✨ Az igazság pillanata!</h1>
-    <h2 style="color:#2ecc71;">Eredeti: <span id="reveal-real"></span></h2>
-    <div id="reveal-list"></div>
-    <div class="card">
-      <h3>🏆 Jelenlegi állás</h3>
-      <div id="scoreboard"></div>
-    </div>
-    <button id="btn-next-drawing" class="gold">Következő rajz ➡️</button>
+  <!-- PLAYER: BELÉPÉS -->
+  <div id="screen-phone-join" class="screen card">
+    <h2>Csatlakozás</h2>
+    <input id="input-room" placeholder="4 betűs kód" maxlength="4" style="text-transform:uppercase;" />
+    <input id="input-name" placeholder="A te neved" maxlength="16" />
+    <div id="join-error" class="error"></div>
+    <button id="btn-join-game">Belépés</button>
   </div>
 
-  <!-- TV: JÁTÉK VÉGE -->
-  <div id="screen-host-end" class="screen">
-    <h1>🎉 Boldog Karácsonyt! 🎉</h1>
-    <h2>A győztes: <span id="winner-name" style="color:var(--gold);"></span></h2>
-    <div class="card" id="final-scoreboard"></div>
-    <button id="btn-restart-game" class="gold">Új játék</button>
+  <!-- PLAYER: VÁRAKOZÁS -->
+  <div id="screen-phone-wait" class="screen card">
+    <h2 id="phone-wait-msg">Várakozás...</h2>
   </div>
 
-  <!-- TELEFON: CSATLAKOZÁS -->
-  <div id="screen-join" class="screen">
-    <h1>📱 Csatlakozás</h1>
-    <div class="card">
-      <input id="input-room" placeholder="4 betűs szobakód" maxlength="4" style="text-transform:uppercase;" />
-      <br />
-      <input id="input-name" placeholder="A neved (pl. Pisti)" maxlength="15" />
-      <br />
-      <button id="btn-join-game" class="green">Csatlakozás</button>
-      <p id="join-error" class="error-text"></p>
-    </div>
-  </div>
-
-  <!-- TELEFON: VÁRAKOZÁS -->
-  <div id="screen-phone-wait" class="screen">
-    <h1>⏳ Várakozás...</h1>
-    <p id="phone-wait-msg">Csatlakoztál! Várd meg, amíg a játék elindul.</p>
-  </div>
-
-  <!-- TELEFON: RAJZOLÁS -->
-  <div id="screen-phone-draw" class="screen">
-    <h2 style="color:var(--gold);" id="phone-prompt">...</h2>
-    <canvas id="draw-canvas" width="320" height="320"></canvas>
+  <!-- PLAYER: RAJZOLÁS -->
+  <div id="screen-phone-draw" class="screen card">
+    <div>A te feladványod:</div>
+    <div id="phone-prompt" class="prompt-banner"></div>
     <div class="colors">
-      <button type="button" class="color-btn" data-color="#000000" style="background:#000000;" aria-label="Fekete"></button>
-      <button type="button" class="color-btn" data-color="#d62828" style="background:#d62828;" aria-label="Piros"></button>
-      <button type="button" class="color-btn" data-color="#2a9d8f" style="background:#2a9d8f;" aria-label="Zöld"></button>
-      <button type="button" class="color-btn" data-color="#1d3557" style="background:#1d3557;" aria-label="Kék"></button>
-      <button type="button" class="color-btn" data-color="#f4a261" style="background:#f4a261;" aria-label="Narancs"></button>
-      <button type="button" id="btn-clear-canvas" style="padding:6px 12px; font-size:0.9rem;">Törlés</button>
+      <button type="button" class="color-btn active-color" data-color="#000000" style="background:#000000;" aria-label="Fekete"></button>
+      <button type="button" class="color-btn" data-color="#ef4444" style="background:#ef4444;" aria-label="Piros"></button>
+      <button type="button" class="color-btn" data-color="#16a34a" style="background:#16a34a;" aria-label="Zöld"></button>
+      <button type="button" class="color-btn" data-color="#2563eb" style="background:#2563eb;" aria-label="Kék"></button>
+      <button type="button" class="color-btn" data-color="#eab308" style="background:#eab308;" aria-label="Sárga"></button>
+      <button type="button" class="color-btn" data-color="#f97316" style="background:#f97316;" aria-label="Narancs"></button>
+      <button type="button" class="color-btn" data-color="#a855f7" style="background:#a855f7;" aria-label="Lila"></button>
+      <button type="button" class="color-btn" data-color="#ec4899" style="background:#ec4899;" aria-label="Rózsaszín"></button>
+      <button type="button" class="color-btn" data-color="#06b6d4" style="background:#06b6d4;" aria-label="Türkiz"></button>
+      <button type="button" class="color-btn" data-color="#78350f" style="background:#78350f;" aria-label="Barna"></button>
+      <button type="button" class="color-btn" data-color="#64748b" style="background:#64748b;" aria-label="Szürke"></button>
+      <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff;" aria-label="Radír"></button>
     </div>
-    <button type="button" id="btn-submit-drawing" class="green">Kész! Beküldöm</button>
+    <canvas id="draw-canvas" width="420" height="300"></canvas>
+    <button type="button" id="btn-clear-canvas" class="secondary">Törlés</button>
+    <button type="button" id="btn-submit-drawing">Rajz beküldése</button>
   </div>
 
-  <!-- TELEFON: ÁL-CÍM BEÍRÁSA -->
-  <div id="screen-phone-lie" class="screen">
-    <h2>Találj ki egy vicces ál-címet a TV-n lévő rajzhoz!</h2>
-    <div class="card">
-      <input id="input-lie" placeholder="Írd be a tippedet..." maxlength="40" />
-      <br />
-      <button id="btn-submit-lie" class="green">Beküldöm</button>
-    </div>
+  <!-- PLAYER: 1-10 ÉRTÉKELÉS -->
+  <div id="screen-phone-rate" class="screen card">
+    <div id="phone-rate-artist" style="color:#94a3b8;font-weight:700;"></div>
+    <div id="phone-rate-prompt" class="prompt-banner"></div>
+    <p>Értékeld a rajzot 1-től 10-ig:</p>
+    <div id="phone-rate-buttons" class="rate-grid"></div>
   </div>
 
-  <!-- TELEFON: SZAVAZÁS -->
-  <div id="screen-phone-vote" class="screen">
-    <h2>Melyik volt az eredeti?</h2>
-    <div id="phone-vote-options"></div>
-  </div>
-
-  <!-- 1. ADATOK & KÖZÖS -->
   <script src="prompts.js"></script>
   <script src="js/shared/ui.js"></script>
-
-  <!-- 2. HOST (TV) -->
   <script src="js/host/constants.js"></script>
   <script src="js/host/network.js"></script>
   <script src="js/host/scoring.js"></script>
   <script src="js/host/render.js"></script>
   <script src="js/host/engine.js"></script>
   <script src="js/host/index.js"></script>
-
-  <!-- 3. PLAYER (TELEFON) -->
   <script src="js/player/canvas.js"></script>
   <script src="js/player/network.js"></script>
   <script src="js/player/render.js"></script>
   <script src="js/player/index.js"></script>
-
-  <!-- 4. INDÍTÁS -->
   <script>
-    window.addEventListener('DOMContentLoaded', () => {
-      window.DrawHost?.bindEvents();
-      window.DrawPlayer?.bindEvents();
-
-      document.getElementById('btn-mode-host')?.addEventListener('click', () => {
-        window.DrawHost?.start();
-      });
-
-      document.getElementById('btn-mode-player')?.addEventListener('click', () => {
-        window.DrawUI?.showScreen('screen-join');
-      });
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('room')) {
-        const input = document.getElementById('input-room');
-        if (input) input.value = window.DrawUI.cleanRoomCode(params.get('room'));
-        window.DrawUI?.showScreen('screen-join');
+    window.DrawUI.bindEntryButtons({
+      onHost: () => {
+        window.DrawHost.bindEvents();
+        window.DrawHost.start();
+      },
+      onPlayer: () => {
+        window.DrawPlayer.bindEvents();
+        window.DrawUI.showScreen('screen-phone-join');
       }
     });
   </script>

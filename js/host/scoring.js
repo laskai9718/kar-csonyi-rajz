@@ -1,74 +1,40 @@
 window.DrawHostScoring = (() => {
-  const {
-    POINTS_CORRECT_GUESS,
-    POINTS_ARTIST_PER_GUESS,
-    POINTS_FOOLED_PLAYER
-  } = window.DrawHostConstants;
+  const { MIN_RATING, MAX_RATING } = window.DrawHostConstants;
 
-  function buildVotingOptions(artistId, realPrompt, lies) {
-    const options = [
-      { authorId: artistId, text: realPrompt, isReal: true },
-      ...lies.map(lie => ({
-        authorId: lie.authorId,
-        text: lie.text,
-        isReal: false
-      }))
-    ];
-
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
-    }
-
-    return options;
+  function normalizeRating(value) {
+    const num = Number(value);
+    if (!Number.isInteger(num)) return null;
+    if (num < MIN_RATING || num > MAX_RATING) return null;
+    return num;
   }
 
-  function scoreRound({ players, artistId, options, votes }) {
+  function scoreRatingRound({ players, artistId, ratings }) {
     const artist = players[artistId];
-    const roundDeltas = {};
+    const entries = Object.entries(ratings || {})
+      .filter(([voterId]) => voterId !== artistId)
+      .map(([voterId, rawRating]) => ({
+        voterId,
+        voterName: players[voterId]?.name || '?',
+        rating: normalizeRating(rawRating)
+      }))
+      .filter(entry => entry.rating !== null);
 
-    Object.keys(players).forEach(id => {
-      roundDeltas[id] = 0;
-    });
+    const totalRating = entries.reduce((sum, entry) => sum + entry.rating, 0);
+    const count = entries.length;
+    const average = count > 0 ? Number((totalRating / count).toFixed(1)) : 0;
+    const pointsAwarded = count > 0 ? Math.round(totalRating / count) : 0;
 
-    const breakdown = options.map((option, optionIndex) => {
-      const voterIds = Object.entries(votes)
-        .filter(([, chosenIdx]) => chosenIdx === optionIndex)
-        .map(([voterId]) => voterId);
+    if (artist) {
+      artist.score += pointsAwarded;
+    }
 
-      if (option.isReal) {
-        voterIds.forEach(voterId => {
-          if (!players[voterId]) return;
-          players[voterId].score += POINTS_CORRECT_GUESS;
-          roundDeltas[voterId] += POINTS_CORRECT_GUESS;
-        });
-
-        if (artist) {
-          const artistGain = voterIds.length * POINTS_ARTIST_PER_GUESS;
-          artist.score += artistGain;
-          roundDeltas[artistId] = (roundDeltas[artistId] || 0) + artistGain;
-        }
-      } else {
-        const author = players[option.authorId];
-        if (author && voterIds.length > 0) {
-          const foolGain = voterIds.length * POINTS_FOOLED_PLAYER;
-          author.score += foolGain;
-          roundDeltas[option.authorId] = (roundDeltas[option.authorId] || 0) + foolGain;
-        }
-      }
-
-      return {
-        optionIndex,
-        text: option.text,
-        isReal: option.isReal,
-        authorId: option.authorId,
-        authorName: players[option.authorId]?.name || '?',
-        voterIds,
-        voterNames: voterIds.map(voterId => players[voterId]?.name || '?')
-      };
-    });
-
-    return { breakdown, roundDeltas };
+    return {
+      entries,
+      count,
+      totalRating,
+      average,
+      pointsAwarded
+    };
   }
 
   function getSortedStandings(players) {
@@ -76,8 +42,8 @@ window.DrawHostScoring = (() => {
   }
 
   return {
-    buildVotingOptions,
-    scoreRound,
+    normalizeRating,
+    scoreRatingRound,
     getSortedStandings
   };
 })();

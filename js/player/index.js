@@ -5,6 +5,7 @@ window.DrawPlayer = (() => {
   const render = window.DrawPlayerRender;
 
   let submittedDrawing = false;
+  let submittedRating = false;
 
   function submitDrawing() {
     if (submittedDrawing) return;
@@ -32,16 +33,17 @@ window.DrawPlayer = (() => {
       return;
     }
 
-    if (data.type === 'LIE') {
-      render.showLie();
-      return;
-    }
-
-    if (data.type === 'VOTE') {
-      render.showVote(data.options, idx => {
-        network.send({ type: 'VOTE', index: idx });
-        render.showWait('Szavazat elküldve!');
-      });
+    if (data.type === 'RATE') {
+      submittedRating = false;
+      render.showRate(
+        { artistName: data.artistName, prompt: data.prompt },
+        rating => {
+          if (submittedRating) return;
+          submittedRating = true;
+          network.send({ type: 'RATE', rating });
+          render.showWait(`Értékelés elküldve: ${rating} / 10`);
+        }
+      );
     }
   }
 
@@ -80,20 +82,17 @@ window.DrawPlayer = (() => {
     document.querySelectorAll('.color-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const color = btn.getAttribute('data-color');
-        if (color) canvas.setColor(color);
+        if (color) {
+          canvas.setColor(color);
+          document.querySelectorAll('.color-btn').forEach(el => {
+            el.classList.toggle('active-color', el === btn);
+          });
+        }
       });
     });
 
     document.getElementById('btn-clear-canvas')?.addEventListener('click', () => canvas.clear());
     document.getElementById('btn-submit-drawing')?.addEventListener('click', submitDrawing);
-
-    document.getElementById('btn-submit-lie')?.addEventListener('click', () => {
-      const input = document.getElementById('input-lie');
-      const text = String(input?.value || '').trim().slice(0, 40);
-      if (!text) return;
-      network.send({ type: 'LIE', text });
-      render.showWait('Ál-cím elküldve!');
-    });
   }
 
   return {

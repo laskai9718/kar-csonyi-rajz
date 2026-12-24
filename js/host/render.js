@@ -2,14 +2,22 @@ window.DrawHostRender = (() => {
   const { escapeHtml, renderQr } = window.DrawUI;
   const { MIN_PLAYERS } = window.DrawHostConstants;
 
-  function renderLobby(roomCode, players) {
+  function renderLobby(roomCode, players, selectedRounds = 5) {
     const codeEl = document.getElementById('room-code-display');
     if (codeEl) codeEl.textContent = roomCode;
 
     const qrEl = document.getElementById('qrcode');
     renderQr(qrEl, roomCode, 160);
 
+    renderRoundSelector(selectedRounds);
     renderPlayers(players);
+  }
+
+  function renderRoundSelector(selectedRounds) {
+    document.querySelectorAll('.round-option-btn').forEach(btn => {
+      const value = Number(btn.getAttribute('data-rounds'));
+      btn.classList.toggle('active-round', value === Number(selectedRounds));
+    });
   }
 
   function renderPlayers(players) {
@@ -37,57 +45,57 @@ window.DrawHostRender = (() => {
     if (el) el.textContent = `${done} / ${total}`;
   }
 
-  function renderLieStage(drawingDataUrl, done, total) {
-    const img = document.getElementById('tv-drawing');
+  function renderRateStage(roundNumber, totalRounds, artistName, promptText, drawingDataUrl, done, total) {
+    const counterEl = document.getElementById('rate-round-counter');
+    if (counterEl) counterEl.textContent = `${roundNumber} / ${totalRounds}. rajz`;
+
+    const artistEl = document.getElementById('rate-artist-name');
+    if (artistEl) artistEl.textContent = artistName || '';
+
+    const promptEl = document.getElementById('rate-prompt-text');
+    if (promptEl) promptEl.textContent = promptText || '';
+
+    const img = document.getElementById('tv-drawing-rate');
     if (img) img.src = drawingDataUrl;
-    renderLieProgress(done, total);
+
+    renderRateProgress(done, total);
   }
 
-  function renderLieProgress(done, total) {
-    const el = document.getElementById('lie-progress');
+  function renderRateProgress(done, total) {
+    const el = document.getElementById('rate-progress');
     if (el) el.textContent = `${done} / ${total}`;
   }
 
-  function renderVoteStage(drawingDataUrl, options, done, total) {
-    const img = document.getElementById('tv-drawing-vote');
+  function renderReveal(artistName, realPrompt, drawingDataUrl, result, sortedStandings) {
+    const img = document.getElementById('tv-drawing-reveal');
     if (img) img.src = drawingDataUrl;
 
-    const grid = document.getElementById('tv-options');
-    if (grid) {
-      grid.innerHTML = options
-        .map((opt, i) => `<div class="tv-option">${i + 1}. ${escapeHtml(opt.text)}</div>`)
-        .join('');
-    }
+    const artistEl = document.getElementById('reveal-artist');
+    if (artistEl) artistEl.textContent = artistName || '';
 
-    renderVoteProgress(done, total);
-  }
-
-  function renderVoteProgress(done, total) {
-    const el = document.getElementById('vote-progress');
-    if (el) el.textContent = `${done} / ${total}`;
-  }
-
-  function renderReveal(realPrompt, breakdown, sortedStandings) {
     const realEl = document.getElementById('reveal-real');
-    if (realEl) realEl.textContent = realPrompt;
+    if (realEl) realEl.textContent = realPrompt || '';
+
+    const avgEl = document.getElementById('reveal-average');
+    if (avgEl) {
+      avgEl.textContent = result.count > 0
+        ? `${result.average} / 10 (+${result.pointsAwarded} pont)`
+        : 'Nem érkezett értékelés';
+    }
 
     const listEl = document.getElementById('reveal-list');
     if (listEl) {
-      listEl.innerHTML = breakdown.map(item => {
-        const tag = item.isReal
-          ? `EREDETI – ${escapeHtml(item.authorName)}`
-          : `Ál-cím: ${escapeHtml(item.authorName)}`;
-        const votersText = item.voterNames.length > 0
-          ? item.voterNames.map(escapeHtml).join(', ')
-          : 'senki';
-
-        return `
-          <div class="reveal-card ${item.isReal ? 'correct' : ''}">
-            <strong>"${escapeHtml(item.text)}"</strong> (${tag})<br />
-            <small>Erre szavaztak: ${votersText}</small>
-          </div>
-        `;
-      }).join('');
+      if (!result.entries || result.entries.length === 0) {
+        listEl.innerHTML = '<div class="reveal-card">Még nem érkezett értékelés erre a rajzra.</div>';
+      } else {
+        listEl.innerHTML = result.entries
+          .map(item => `
+            <div class="reveal-card">
+              <strong>${escapeHtml(item.voterName)}</strong>: ${item.rating} / 10
+            </div>
+          `)
+          .join('');
+      }
     }
 
     const sbEl = document.getElementById('scoreboard');
@@ -115,13 +123,12 @@ window.DrawHostRender = (() => {
 
   return {
     renderLobby,
+    renderRoundSelector,
     renderPlayers,
     renderDrawTimer,
     renderDrawProgress,
-    renderLieStage,
-    renderLieProgress,
-    renderVoteStage,
-    renderVoteProgress,
+    renderRateStage,
+    renderRateProgress,
     renderReveal,
     renderEnd
   };

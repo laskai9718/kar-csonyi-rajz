@@ -1,5 +1,6 @@
 window.DrawPlayerRender = (() => {
   const { showScreen } = window.DrawUI;
+  const { MIN_RATING, MAX_RATING } = window.DrawHostConstants;
 
   function setJoinError(msg) {
     const el = document.getElementById('join-error');
@@ -19,34 +20,33 @@ window.DrawPlayerRender = (() => {
     onInitCanvas?.();
   }
 
-  function showLie() {
-    const input = document.getElementById('input-lie');
-    if (input) input.value = '';
-    showScreen('screen-phone-lie');
-  }
+  function showRate({ artistName, prompt }, onSelectRating) {
+    const artistEl = document.getElementById('phone-rate-artist');
+    if (artistEl) artistEl.textContent = artistName ? `Rajzoló: ${artistName}` : '';
 
-  function showVote(options, onSelect) {
-    const container = document.getElementById('phone-vote-options');
-    if (!container) return;
+    const promptEl = document.getElementById('phone-rate-prompt');
+    if (promptEl) promptEl.textContent = prompt || '';
 
-    container.innerHTML = '';
-    (options || []).forEach(opt => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'option-btn';
-      btn.textContent = opt.text;
-      btn.addEventListener('click', () => onSelect?.(opt.idx));
-      container.appendChild(btn);
-    });
+    const container = document.getElementById('phone-rate-buttons');
+    if (container) {
+      container.innerHTML = '';
+      for (let score = MIN_RATING; score <= MAX_RATING; score++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rate-btn';
+        btn.textContent = String(score);
+        btn.addEventListener('click', () => onSelectRating?.(score));
+        container.appendChild(btn);
+      }
+    }
 
-    showScreen('screen-phone-vote');
+    showScreen('screen-phone-rate');
   }
 
   return {
     setJoinError,
     showWait,
     showDraw,
-    showLie,
-    showVote
+    showRate
   };
 })();

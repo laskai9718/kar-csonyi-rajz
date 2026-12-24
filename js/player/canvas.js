@@ -3,6 +3,7 @@ window.DrawPlayerCanvas = (() => {
   let ctx = null;
   let drawing = false;
   let currentColor = '#000000';
+  let lineWidth = 5;
   let initialized = false;
 
   function getPos(e) {
@@ -31,7 +32,7 @@ window.DrawPlayerCanvas = (() => {
     e.preventDefault();
     const pos = getPos(e);
     ctx.strokeStyle = currentColor;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = lineWidth;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.lineTo(pos.x, pos.y);
@@ -50,6 +51,14 @@ window.DrawPlayerCanvas = (() => {
 
   function setColor(color) {
     currentColor = color;
+    lineWidth = color.toLowerCase() === '#ffffff' ? 18 : 5;
+  }
+
+  function setLineWidth(width) {
+    const parsed = Number(width);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      lineWidth = parsed;
+    }
   }
 
   function toDataUrl() {
@@ -80,6 +89,7 @@ window.DrawPlayerCanvas = (() => {
     init,
     clear,
     setColor,
+    setLineWidth,
     toDataUrl
   };
 })();
