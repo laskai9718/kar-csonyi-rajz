@@ -17,6 +17,7 @@ window.DrawHostEngine = (() => {
   const state = {
     roomCode: '',
     players: {},
+    peerToClient: {},
     selectedRounds: DEFAULT_ROUNDS,
     totalBatches: DEFAULT_ROUNDS,
     currentBatch: 0,
@@ -47,6 +48,22 @@ window.DrawHostEngine = (() => {
     if (typeof dataUrl !== 'string') return false;
     if (dataUrl.length > MAX_DRAWING_DATA_URL_LEN) return false;
     return /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(dataUrl);
+  }
+
+  function isValidAvatar(dataUrl) {
+    if (typeof dataUrl !== 'string' || !dataUrl) return false;
+    if (dataUrl.length > 180000) return false;
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(dataUrl);
+  }
+
+  function resolveClientId(conn, data) {
+    if (data && typeof data.clientId === 'string' && data.clientId.trim()) {
+      return data.clientId.trim().slice(0, 80);
+    }
+    if (conn && state.peerToClient[conn.peer]) {
+      return state.peerToClient[conn.peer];
+    }
+    return conn?.peer || '';
   }
 
   function clearDrawTimer() {
@@ -210,28 +227,69 @@ window.DrawHostEngine = (() => {
   function handleMessage(conn, data) {
     if (!data || typeof data !== 'object') return;
 
+    const clientId = resolveClientId(conn, data);
+    if (!clientId) return;
+
     if (data.type === 'JOIN') {
       const name = cleanPlayerName(data.name) || 'Játékos';
-      state.players[conn.peer] = {
-        id: conn.peer,
+      const avatar = isValidAvatar(data.avatar) ? data.avatar : '';
+      const existing = state.players[clientId];
+
+      state.players[clientId] = {
+        id: clientId,
+        peerId: conn.peer,
         conn,
         name,
-        score: 0
+        avatar: avatar || existing?.avatar || '',
+        score: existing ? existing.score : 0
       };
+      state.peerToClient[conn.peer] = clientId;
+
       render.renderPlayers(state.players);
-      sendTo(state.players[conn.peer], {
+
+      if (state.phase === 'drawing') {
+        const myItem = state.batchItems.find(entry => entry.artistId === clientId && !entry.submitted);
+        if (myItem) {
+          sendTo(state.players[clientId], {
+            type: 'DRAW',
+            prompt: myItem.prompt,
+            roundNumber: state.currentBatch + 1,
+            totalRounds: state.totalBatches
+          });
+          return;
+        }
+      }
+
+      if (state.phase === 'rate') {
+        const item = state.batchItems[state.currentItemIndex];
+        const hasOtherPlayers = getActivePlayerIds().some(id => id !== item?.artistId);
+        if (item && (!hasOtherPlayers || item.artistId !== clientId)) {
+          const artist = state.players[item.artistId];
+          sendTo(state.players[clientId], {
+            type: 'RATE',
+            artistName: artist?.name || 'Rajzoló',
+            prompt: item.prompt
+          });
+          return;
+        }
+      }
+
+      sendTo(state.players[clientId], {
         type: 'WAIT',
-        msg: `Üdv, ${name}! Nézd a TV-t!`
+        msg: existing ? `Üdv vissza, ${name}! Nézd a TV-t!` : `Üdv, ${name}! Nézd a TV-t!`
       });
       return;
     }
 
-    const player = state.players[conn.peer];
+    state.peerToClient[conn.peer] = clientId;
+    const player = state.players[clientId];
     if (!player) return;
+    player.conn = conn;
+    player.peerId = conn.peer;
 
     if (data.type === 'DRAWING' && state.phase === 'drawing') {
       if (!isValidDrawing(data.image)) return;
-      const item = state.batchItems.find(entry => entry.artistId === conn.peer);
+      const item = state.batchItems.find(entry => entry.artistId === clientId);
       if (!item || item.submitted) return;
 
       item.drawing = data.image;
@@ -253,12 +311,12 @@ window.DrawHostEngine = (() => {
 
       const artistId = item.artistId;
       const hasOtherPlayers = getActivePlayerIds().some(id => id !== artistId);
-      if (hasOtherPlayers && conn.peer === artistId) return;
+      if (hasOtherPlayers && clientId === artistId) return;
 
       const rating = normalizeRating(data.rating);
       if (rating === null) return;
 
-      item.ratings[conn.peer] = rating;
+      item.ratings[clientId] = rating;
       const needed = getNeededRatersCount(artistId);
       const count = Object.keys(item.ratings).length;
       render.renderRateProgress(count, needed);
@@ -296,6 +354,7 @@ window.DrawHostEngine = (() => {
     state.phase = 'lobby';
     state.roomCode = generateRoomCode();
     state.players = {};
+    state.peerToClient = {};
     state.selectedRounds = DEFAULT_ROUNDS;
     state.totalBatches = DEFAULT_ROUNDS;
     state.currentBatch = 0;
@@ -310,12 +369,16 @@ window.DrawHostEngine = (() => {
       roomCode: state.roomCode,
       onMessage: handleMessage,
       onDisconnect: conn => {
-        if (!state.players[conn.peer]) return;
+        const clientId = state.peerToClient[conn.peer] || conn.peer;
+        delete state.peerToClient[conn.peer];
+        const player = state.players[clientId];
+        if (!player) return;
+
         if (state.phase === 'lobby') {
-          delete state.players[conn.peer];
+          delete state.players[clientId];
           render.renderPlayers(state.players);
-        } else {
-          state.players[conn.peer].conn = null;
+        } else if (player.peerId === conn.peer) {
+          player.conn = null;
         }
       }
     });

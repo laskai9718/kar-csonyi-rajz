@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Karácsonyi Rajz – Értékelős Party Játék</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -20,7 +20,7 @@
   </div>
 
   <!-- HOST: LOBBI -->
-  <div id="screen-host-lobby" class="screen card">
+  <div id="screen-host-lobby" class="screen tv-wide card">
     <h2>Csatlakozz a telefonoddal!</h2>
     <div id="qrcode"></div>
     <div>Szobakód:</div>
@@ -35,15 +35,15 @@
   </div>
 
   <!-- HOST: RAJZOLÁS -->
-  <div id="screen-host-draw" class="screen card">
+  <div id="screen-host-draw" class="screen tv-wide card">
     <h2>🎨 A játékosok épp rajzolnak...</h2>
-    <div style="font-size:3rem;font-weight:900;color:#fbbf24;" id="draw-timer">45</div>
+    <div style="font-size:3rem;font-weight:900;color:#ffda6b;" id="draw-timer">45</div>
     <p>Beküldve: <strong id="draw-progress">0 / 0</strong></p>
   </div>
 
   <!-- HOST: ÉRTÉKELÉS ALATT -->
-  <div id="screen-host-rate" class="screen card">
-    <div id="rate-round-counter" style="color:#94a3b8;font-weight:700;">1 / 5. rajz</div>
+  <div id="screen-host-rate" class="screen tv-wide card">
+    <div id="rate-round-counter" style="color:#f3e8e8;font-weight:700;">1 / 5. rajz</div>
     <h2>Rajzoló: <span id="rate-artist-name"></span></h2>
     <div id="rate-prompt-text" class="prompt-banner"></div>
     <div class="drawing-box"><img id="tv-drawing-rate" alt="Rajz" /></div>
@@ -51,8 +51,8 @@
   </div>
 
   <!-- HOST: EREDMÉNY / ÁTLAG -->
-  <div id="screen-host-reveal" class="screen card">
-    <h2>Megfejtés: <span id="reveal-real" style="color:#4ade80;"></span></h2>
+  <div id="screen-host-reveal" class="screen tv-wide card">
+    <h2>Megfejtés: <span id="reveal-real" style="color:#b8ffa8;"></span></h2>
     <p>Rajzoló: <strong id="reveal-artist"></strong> | Átlag: <strong id="reveal-average"></strong></p>
     <div class="drawing-box"><img id="tv-drawing-reveal" alt="Értékelt rajz" /></div>
     <div id="reveal-list" class="reveal-list"></div>
@@ -62,9 +62,9 @@
   </div>
 
   <!-- HOST: VÉGE -->
-  <div id="screen-host-end" class="screen card">
+  <div id="screen-host-end" class="screen tv-wide card">
     <h1>🏆 Végeredmény!</h1>
-    <h2 id="winner-name" style="color:#fbbf24;"></h2>
+    <h2 id="winner-name" style="color:#ffda6b;"></h2>
     <div id="final-scoreboard"></div>
     <button id="btn-restart-game">Új meccs</button>
   </div>
@@ -72,6 +72,18 @@
   <!-- PLAYER: BELÉPÉS -->
   <div id="screen-phone-join" class="screen card">
     <h2>Csatlakozás</h2>
+    <div class="avatar-picker">
+      <img
+        id="avatar-preview"
+        class="avatar-preview-lg"
+        alt="Profilkép"
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23166534'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%23ffda6b'/%3E%3Cpath d='M12 56c3-11 13-17 20-17s17 6 20 17' fill='%23ffda6b'/%3E%3C/svg%3E"
+      />
+      <label class="avatar-upload-btn secondary">
+        📷 Kép választása
+        <input id="input-avatar" type="file" accept="image/*" style="display:none;" />
+      </label>
+    </div>
     <input id="input-room" placeholder="4 betűs kód" maxlength="4" style="text-transform:uppercase;" />
     <input id="input-name" placeholder="A te neved" maxlength="16" />
     <div id="join-error" class="error"></div>
@@ -89,16 +101,26 @@
     <div id="phone-prompt" class="prompt-banner"></div>
     <div class="colors">
       <button type="button" class="color-btn active-color" data-color="#000000" style="background:#000000;" aria-label="Fekete"></button>
+      <button type="button" class="color-btn" data-color="#334155" style="background:#334155;" aria-label="Antracit"></button>
+      <button type="button" class="color-btn" data-color="#64748b" style="background:#64748b;" aria-label="Szürke"></button>
+      <button type="button" class="color-btn" data-color="#cbd5e1" style="background:#cbd5e1;" aria-label="Világosszürke"></button>
+      <button type="button" class="color-btn" data-color="#7f1d1d" style="background:#7f1d1d;" aria-label="Bordó"></button>
       <button type="button" class="color-btn" data-color="#ef4444" style="background:#ef4444;" aria-label="Piros"></button>
-      <button type="button" class="color-btn" data-color="#16a34a" style="background:#16a34a;" aria-label="Zöld"></button>
-      <button type="button" class="color-btn" data-color="#2563eb" style="background:#2563eb;" aria-label="Kék"></button>
-      <button type="button" class="color-btn" data-color="#eab308" style="background:#eab308;" aria-label="Sárga"></button>
+      <button type="button" class="color-btn" data-color="#fb7185" style="background:#fb7185;" aria-label="Korall"></button>
       <button type="button" class="color-btn" data-color="#f97316" style="background:#f97316;" aria-label="Narancs"></button>
+      <button type="button" class="color-btn" data-color="#fdba74" style="background:#fdba74;" aria-label="Barack"></button>
+      <button type="button" class="color-btn" data-color="#eab308" style="background:#eab308;" aria-label="Sárga"></button>
+      <button type="button" class="color-btn" data-color="#facc15" style="background:#facc15;" aria-label="Arany"></button>
+      <button type="button" class="color-btn" data-color="#14532d" style="background:#14532d;" aria-label="Sötétzöld"></button>
+      <button type="button" class="color-btn" data-color="#16a34a" style="background:#16a34a;" aria-label="Zöld"></button>
+      <button type="button" class="color-btn" data-color="#4ade80" style="background:#4ade80;" aria-label="Mentazöld"></button>
+      <button type="button" class="color-btn" data-color="#06b6d4" style="background:#06b6d4;" aria-label="Türkiz"></button>
+      <button type="button" class="color-btn" data-color="#38bdf8" style="background:#38bdf8;" aria-label="Világoskék"></button>
+      <button type="button" class="color-btn" data-color="#2563eb" style="background:#2563eb;" aria-label="Kék"></button>
+      <button type="button" class="color-btn" data-color="#1e3a8a" style="background:#1e3a8a;" aria-label="Sötétkék"></button>
       <button type="button" class="color-btn" data-color="#a855f7" style="background:#a855f7;" aria-label="Lila"></button>
       <button type="button" class="color-btn" data-color="#ec4899" style="background:#ec4899;" aria-label="Rózsaszín"></button>
-      <button type="button" class="color-btn" data-color="#06b6d4" style="background:#06b6d4;" aria-label="Türkiz"></button>
       <button type="button" class="color-btn" data-color="#78350f" style="background:#78350f;" aria-label="Barna"></button>
-      <button type="button" class="color-btn" data-color="#64748b" style="background:#64748b;" aria-label="Szürke"></button>
       <button type="button" class="color-btn" data-color="#ffffff" style="background:#ffffff;" aria-label="Radír"></button>
     </div>
     <canvas id="draw-canvas" width="420" height="300"></canvas>
@@ -108,7 +130,7 @@
 
   <!-- PLAYER: 1-10 ÉRTÉKELÉS -->
   <div id="screen-phone-rate" class="screen card">
-    <div id="phone-rate-artist" style="color:#94a3b8;font-weight:700;"></div>
+    <div id="phone-rate-artist" style="color:#f3e8e8;font-weight:700;"></div>
     <div id="phone-rate-prompt" class="prompt-banner"></div>
     <p>Értékeld a rajzot 1-től 10-ig:</p>
     <div id="phone-rate-buttons" class="rate-grid"></div>

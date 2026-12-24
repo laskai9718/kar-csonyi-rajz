@@ -15,6 +15,7 @@ window.DrawHostScoring = (() => {
       .map(([voterId, rawRating]) => ({
         voterId,
         voterName: players[voterId]?.name || '?',
+        voterAvatar: players[voterId]?.avatar || '',
         rating: normalizeRating(rawRating)
       }))
       .filter(entry => entry.rating !== null);

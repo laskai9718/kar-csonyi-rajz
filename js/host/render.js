@@ -2,6 +2,20 @@ window.DrawHostRender = (() => {
   const { escapeHtml, renderQr } = window.DrawUI;
   const { MIN_PLAYERS } = window.DrawHostConstants;
 
+  const DEFAULT_AVATAR =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23166534'/%3E%3Ccircle cx='32' cy='25' r='11' fill='%23ffda6b'/%3E%3Cpath d='M12 56c3-11 13-17 20-17s17 6 20 17' fill='%23ffda6b'/%3E%3C/svg%3E";
+
+  function isSafeAvatarSrc(src) {
+    if (typeof src !== 'string' || !src) return false;
+    return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(src);
+  }
+
+  function renderAvatarImg(player) {
+    const src = isSafeAvatarSrc(player?.avatar) ? player.avatar : DEFAULT_AVATAR;
+    const alt = escapeHtml(player?.name || 'Játékos');
+    return `<img class="player-avatar-img" src="${src}" alt="${alt}" />`;
+  }
+
   function renderLobby(roomCode, players, selectedRounds = 5) {
     const codeEl = document.getElementById('room-code-display');
     if (codeEl) codeEl.textContent = roomCode;
@@ -26,7 +40,14 @@ window.DrawHostRender = (() => {
 
     const entries = Object.values(players);
     list.innerHTML = entries
-      .map(p => `<div class="player-pill">${escapeHtml(p.name)}</div>`)
+      .map(
+        p => `
+          <div class="player-pill">
+            ${renderAvatarImg(p)}
+            <span>${escapeHtml(p.name)}</span>
+          </div>
+        `
+      )
       .join('');
 
     const startBtn = document.getElementById('btn-start-game');
@@ -89,11 +110,16 @@ window.DrawHostRender = (() => {
         listEl.innerHTML = '<div class="reveal-card">Még nem érkezett értékelés erre a rajzra.</div>';
       } else {
         listEl.innerHTML = result.entries
-          .map(item => `
-            <div class="reveal-card">
-              <strong>${escapeHtml(item.voterName)}</strong>: ${item.rating} / 10
-            </div>
-          `)
+          .map(
+            item => `
+              <div class="reveal-card">
+                <div class="player-pill" style="margin:0 auto;">
+                  ${renderAvatarImg({ name: item.voterName, avatar: item.voterAvatar })}
+                  <span><strong>${escapeHtml(item.voterName)}</strong>: ${item.rating} / 10</span>
+                </div>
+              </div>
+            `
+          )
           .join('');
       }
     }
@@ -101,7 +127,14 @@ window.DrawHostRender = (() => {
     const sbEl = document.getElementById('scoreboard');
     if (sbEl) {
       sbEl.innerHTML = sortedStandings
-        .map(p => `<div>${escapeHtml(p.name)}: <strong>${p.score} pont</strong></div>`)
+        .map(
+          p => `
+            <div class="player-pill">
+              ${renderAvatarImg(p)}
+              <span>${escapeHtml(p.name)}: <strong>${p.score} pont</strong></span>
+            </div>
+          `
+        )
         .join('');
     }
   }
@@ -110,13 +143,23 @@ window.DrawHostRender = (() => {
     const winner = sortedStandings[0];
     const winnerEl = document.getElementById('winner-name');
     if (winnerEl) {
-      winnerEl.textContent = winner ? `${winner.name} (${winner.score} pont)` : '';
+      winnerEl.innerHTML = winner
+        ? `<span class="player-pill" style="font-size:1.35rem;">${renderAvatarImg(winner)}<span>${escapeHtml(winner.name)} (${winner.score} pont)</span></span>`
+        : '';
     }
 
     const finalEl = document.getElementById('final-scoreboard');
     if (finalEl) {
       finalEl.innerHTML = sortedStandings
-        .map((p, idx) => `<h3>${idx + 1}. ${escapeHtml(p.name)} – ${p.score} pont</h3>`)
+        .map(
+          (p, idx) => `
+            <div class="player-pill" style="margin:8px auto;">
+              <span>${idx + 1}.</span>
+              ${renderAvatarImg(p)}
+              <span>${escapeHtml(p.name)} – ${p.score} pont</span>
+            </div>
+          `
+        )
         .join('');
     }
   }

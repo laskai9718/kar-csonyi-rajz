@@ -2,28 +2,105 @@ window.DrawPlayerNetwork = (() => {
   const { ROOM_PREFIX } = window.DrawHostConstants;
   let peer = null;
   let conn = null;
+  let sessionCounter = 0;
 
-  function connect({ roomCode, name, onMessage, onError }) {
+  function connect({
+    roomCode,
+    name,
+    clientId,
+    avatar,
+    onOpen,
+    onMessage,
+    onError,
+    onClose
+  }) {
+    const mySession = ++sessionCounter;
+
+    if (conn) {
+      try {
+        conn.close();
+      } catch {
+        // ignore
+      }
+      conn = null;
+    }
+
     if (peer) {
-      peer.destroy();
+      try {
+        peer.destroy();
+      } catch {
+        // ignore
+      }
       peer = null;
     }
+
+    let openedOnce = false;
+    let closedNotified = false;
+
+    const notifyClose = () => {
+      if (closedNotified || mySession !== sessionCounter) return;
+      closedNotified = true;
+      onClose?.();
+    };
 
     peer = new Peer();
 
     peer.on('open', () => {
-      conn = peer.connect(ROOM_PREFIX + roomCode);
+      if (mySession !== sessionCounter) return;
 
-      conn.on('open', () => {
-        conn.send({ type: 'JOIN', name });
+      conn = peer.connect(ROOM_PREFIX + roomCode, {
+        reliable: true
       });
 
-      conn.on('data', data => onMessage?.(data));
+      conn.on('open', () => {
+        if (mySession !== sessionCounter) return;
+        openedOnce = true;
+        if (typeof onOpen === 'function') {
+          onOpen();
+        } else {
+          conn.send({ type: 'JOIN', name, clientId, avatar });
+        }
+      });
 
-      conn.on('error', err => onError?.(err));
+      conn.on('data', data => {
+        if (mySession !== sessionCounter) return;
+        onMessage?.(data);
+      });
+
+      conn.on('error', err => {
+        if (mySession !== sessionCounter) return;
+        onError?.(err);
+      });
+
+      conn.on('close', () => {
+        if (mySession !== sessionCounter) return;
+        if (openedOnce) {
+          notifyClose();
+        }
+      });
     });
 
-    peer.on('error', err => onError?.(err));
+    peer.on('disconnected', () => {
+      if (mySession !== sessionCounter) return;
+      if (openedOnce) {
+        notifyClose();
+      }
+    });
+
+    peer.on('error', err => {
+      if (mySession !== sessionCounter) return;
+      onError?.(err);
+      if (openedOnce) {
+        notifyClose();
+      }
+    });
+
+    peer.on('close', () => {
+      if (mySession !== sessionCounter) return;
+      if (openedOnce) {
+        notifyClose();
+      }
+    });
   }
 
   function send(payload) {
@@ -33,12 +110,21 @@ window.DrawPlayerNetwork = (() => {
   }
 
   function disconnect() {
+    sessionCounter++;
     if (conn) {
-      conn.close();
+      try {
+        conn.close();
+      } catch {
+        // ignore
+      }
       conn = null;
     }
     if (peer) {
-      peer.destroy();
+      try {
+        peer.destroy();
+      } catch {
+        // ignore
+      }
       peer = null;
     }
   }
