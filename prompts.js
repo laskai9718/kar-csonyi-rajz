@@ -1,0 +1,20 @@
+window.CHRISTMAS_PROMPTS = [
+  'Részeg rénszarvas',
+  'A Mikulás elakad a kéményben',
+  'A nagymama szénnel a zokniban',
+  'Grincs a konditeremben',
+  'Hóember a szaunában',
+  'Télapó rolleren',
+  'Kigyulladó karácsonyfa',
+  'Macska a karácsonyfa tetején',
+  'Túl nagy bejgli-kóma',
+  'Mikulás szelfizik a rénszarvassal',
+  'Halászlé-támadás',
+  'Zokni-ajándék csalódás',
+  'Táncoló mézeskalács ember',
+  'A Jézuska elfelejti a GPS-t',
+  'Szánkózó pingvin',
+  'Pálinkás krampusz',
+  'Fenyőfa-díszítés bekötött szemmel',
+  'Ajándékcsomagolás ragasztószalag nélkül'
+];
