@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Karácsonyi Rajz – Értékelős Party Játék</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -85,8 +85,8 @@
         <input id="input-avatar" type="file" accept="image/*" style="display:none;" />
       </label>
     </div>
-    <input id="input-room" placeholder="4 betűs kód" maxlength="4" style="text-transform:uppercase;" />
-    <input id="input-name" placeholder="A te neved" maxlength="16" />
+    <input id="input-room" placeholder="4 betűs kód" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+    <input id="input-name" placeholder="A te neved" maxlength="16" autocomplete="nickname" />
     <div id="join-error" class="error"></div>
     <button id="btn-join-game">Belépés</button>
   </div>
@@ -137,19 +137,19 @@
     <div id="phone-rate-buttons" class="rate-grid"></div>
   </div>
 
-  <script src="prompts.js"></script>
-  <script src="js/shared/ui.js"></script>
-  <script src="js/shared/snow.js"></script>
-  <script src="js/host/constants.js"></script>
-  <script src="js/host/network.js"></script>
-  <script src="js/host/scoring.js"></script>
-  <script src="js/host/render.js"></script>
-  <script src="js/host/engine.js"></script>
-  <script src="js/host/index.js"></script>
-  <script src="js/player/canvas.js"></script>
-  <script src="js/player/network.js"></script>
-  <script src="js/player/render.js"></script>
-  <script src="js/player/index.js"></script>
+  <script src="prompts.js?v=5"></script>
+  <script src="js/shared/ui.js?v=5"></script>
+  <script src="js/shared/snow.js?v=5"></script>
+  <script src="js/host/constants.js?v=5"></script>
+  <script src="js/host/network.js?v=5"></script>
+  <script src="js/host/scoring.js?v=5"></script>
+  <script src="js/host/render.js?v=5"></script>
+  <script src="js/host/engine.js?v=5"></script>
+  <script src="js/host/index.js?v=5"></script>
+  <script src="js/player/canvas.js?v=5"></script>
+  <script src="js/player/network.js?v=5"></script>
+  <script src="js/player/render.js?v=5"></script>
+  <script src="js/player/index.js?v=5"></script>
   <script>
     (() => {
       let playerBound = false;
