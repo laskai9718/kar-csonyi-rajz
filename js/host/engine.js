@@ -21,11 +21,14 @@ window.DrawHostEngine = (() => {
     selectedRounds: DEFAULT_ROUNDS,
     totalBatches: DEFAULT_ROUNDS,
     currentBatch: 0,
+    batchToken: 0,
     batchPrompt: '',
     batchItems: [],
     currentItemIndex: -1,
     usedPrompts: [],
     drawTimer: null,
+    ratingTransitionTimer: null,
+    revealLockItemIndex: -1,
     phase: 'lobby'
   };
 
@@ -74,6 +77,18 @@ window.DrawHostEngine = (() => {
     }
   }
 
+  function clearRatingTransitionTimer() {
+    if (state.ratingTransitionTimer) {
+      clearTimeout(state.ratingTransitionTimer);
+      state.ratingTransitionTimer = null;
+    }
+  }
+
+  function clearAllTimers() {
+    clearDrawTimer();
+    clearRatingTransitionTimer();
+  }
+
   function getActivePlayerIds() {
     return Object.keys(state.players);
   }
@@ -97,15 +112,26 @@ window.DrawHostEngine = (() => {
     return { done, total };
   }
 
+  function scheduleRatingTransition(delayMs, expectedToken) {
+    clearRatingTransitionTimer();
+    state.ratingTransitionTimer = setTimeout(() => {
+      state.ratingTransitionTimer = null;
+      if (expectedToken !== state.batchToken || state.phase !== 'drawing') return;
+      startNextRatingItem(expectedToken);
+    }, delayMs);
+  }
+
   function startDrawBatch(batchIndex) {
-    clearDrawTimer();
+    clearAllTimers();
     const playerIds = getActivePlayerIds();
     if (!playerIds.length) return;
 
+    const token = ++state.batchToken;
     const sharedPrompt = pickPrompt();
     state.currentBatch = batchIndex;
     state.batchPrompt = sharedPrompt;
     state.phase = 'drawing';
+    state.revealLockItemIndex = -1;
     state.batchItems = playerIds.map(id => ({
       artistId: id,
       prompt: sharedPrompt,
@@ -135,6 +161,11 @@ window.DrawHostEngine = (() => {
     render.renderDrawTimer(timeLeft);
 
     state.drawTimer = setInterval(() => {
+      if (token !== state.batchToken || state.phase !== 'drawing') {
+        clearDrawTimer();
+        return;
+      }
+
       timeLeft--;
       render.renderDrawTimer(timeLeft);
 
@@ -146,69 +177,82 @@ window.DrawHostEngine = (() => {
             if (player) sendTo(player, { type: 'FORCE_SUBMIT' });
           }
         });
-        setTimeout(() => startNextRatingItem(), 1200);
+        scheduleRatingTransition(1200, token);
       }
     }, 1000);
   }
 
-  function startNextRatingItem() {
-    clearDrawTimer();
-    state.currentItemIndex++;
+  function startNextRatingItem(expectedToken = state.batchToken) {
+    if (expectedToken !== state.batchToken) return;
+    clearAllTimers();
 
-    if (state.currentItemIndex >= state.batchItems.length) {
-      if (state.currentBatch + 1 < state.totalBatches) {
-        startDrawBatch(state.currentBatch + 1);
-      } else {
-        endGame();
+    const activeIds = getActivePlayerIds();
+    if (!activeIds.length) {
+      endGame();
+      return;
+    }
+
+    while (true) {
+      state.currentItemIndex++;
+
+      if (state.currentItemIndex >= state.batchItems.length) {
+        if (state.currentBatch + 1 < state.totalBatches) {
+          startDrawBatch(state.currentBatch + 1);
+        } else {
+          endGame();
+        }
+        return;
       }
-      return;
-    }
 
-    const item = state.batchItems[state.currentItemIndex];
-    const artist = state.players[item.artistId];
-    if (!item || !artist) {
-      startNextRatingItem();
-      return;
-    }
+      const item = state.batchItems[state.currentItemIndex];
+      const artist = item ? state.players[item.artistId] : null;
+      if (item && artist) {
+        state.phase = 'rate';
+        const needed = getNeededRatersCount(item.artistId);
+        const hasOtherPlayers = activeIds.some(id => id !== item.artistId);
+        const overallIndex = state.currentBatch * activeIds.length + state.currentItemIndex + 1;
+        const overallTotal = state.totalBatches * activeIds.length;
 
-    state.phase = 'rate';
-    const needed = getNeededRatersCount(item.artistId);
-    const hasOtherPlayers = getActivePlayerIds().some(id => id !== item.artistId);
-    const overallIndex = state.currentBatch * getActivePlayerIds().length + state.currentItemIndex + 1;
-    const overallTotal = state.totalBatches * getActivePlayerIds().length;
+        render.renderRateStage(
+          overallIndex,
+          overallTotal,
+          artist.name,
+          item.prompt,
+          item.drawing || '',
+          Object.keys(item.ratings).length,
+          needed
+        );
+        showScreen('screen-host-rate');
 
-    render.renderRateStage(
-      overallIndex,
-      overallTotal,
-      artist.name,
-      item.prompt,
-      item.drawing || '',
-      Object.keys(item.ratings).length,
-      needed
-    );
-    showScreen('screen-host-rate');
-
-    Object.entries(state.players).forEach(([id, player]) => {
-      if (hasOtherPlayers && id === item.artistId) {
-        sendTo(player, { type: 'WAIT', msg: 'A te rajzod van a TV-n! A többiek most értékelnek.' });
-      } else {
-        sendTo(player, {
-          type: 'RATE',
-          artistName: artist.name,
-          prompt: item.prompt
+        Object.entries(state.players).forEach(([id, player]) => {
+          if (hasOtherPlayers && id === item.artistId) {
+            sendTo(player, { type: 'WAIT', msg: 'A te rajzod van a TV-n! A többiek most értékelnek.' });
+          } else {
+            sendTo(player, {
+              type: 'RATE',
+              artistName: artist.name,
+              prompt: item.prompt
+            });
+          }
         });
+        return;
       }
-    });
+    }
   }
 
   function revealCurrentItem() {
+    if (state.phase !== 'rate') return;
+    if (state.revealLockItemIndex === state.currentItemIndex) return;
+
     const item = state.batchItems[state.currentItemIndex];
     if (!item) return;
 
     const artist = state.players[item.artistId];
     if (!artist) return;
 
+    state.revealLockItemIndex = state.currentItemIndex;
     state.phase = 'reveal';
+
     const result = scoreRatingRound({
       players: state.players,
       artistId: item.artistId,
@@ -303,7 +347,7 @@ window.DrawHostEngine = (() => {
 
       if (done === total && total > 0) {
         clearDrawTimer();
-        setTimeout(startNextRatingItem, 700);
+        scheduleRatingTransition(700, state.batchToken);
       }
       return;
     }
@@ -331,10 +375,11 @@ window.DrawHostEngine = (() => {
   }
 
   function startGame() {
-    clearDrawTimer();
+    clearAllTimers();
     const playerIds = getActivePlayerIds();
     if (!playerIds.length) return;
 
+    window.QuizSnow?.resetPile?.();
     state.usedPrompts = [];
     state.totalBatches = state.selectedRounds;
     playerIds.forEach(id => {
@@ -345,7 +390,7 @@ window.DrawHostEngine = (() => {
   }
 
   function endGame() {
-    clearDrawTimer();
+    clearAllTimers();
     state.phase = 'end';
     const sorted = getSortedStandings(state.players);
     render.renderEnd(sorted);
@@ -353,12 +398,15 @@ window.DrawHostEngine = (() => {
   }
 
   function start() {
-    clearDrawTimer();
+    clearAllTimers();
+    window.QuizSnow?.resetPile?.();
     state.phase = 'lobby';
     state.roomCode = generateRoomCode();
     state.players = {};
     state.peerToClient = {};
+    state.batchToken++;
     state.batchPrompt = '';
+    state.revealLockItemIndex = -1;
     state.selectedRounds = DEFAULT_ROUNDS;
     state.totalBatches = DEFAULT_ROUNDS;
     state.currentBatch = 0;
@@ -392,6 +440,6 @@ window.DrawHostEngine = (() => {
     start,
     startGame,
     setRoundCount,
-    nextRound: startNextRatingItem
+    nextRound: () => startNextRatingItem(state.batchToken)
   };
 })();
